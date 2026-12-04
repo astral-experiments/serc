@@ -20,7 +20,9 @@ env:
 
 jobs:
   prepare-release:
-    if: github.repository == 'astral-experiments/serc'
+    if: >-
+      github.repository == 'astral-experiments/serc' &&
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     environment: automations
     permissions:
