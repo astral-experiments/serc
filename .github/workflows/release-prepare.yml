@@ -27,8 +27,17 @@ jobs:
     environment: automations
     permissions:
       contents: read
-      id-token: write # for the credential broker
+      id-token: write # for the credential broker and OpenAI
     steps:
+      - name: "Check OpenAI OIDC configuration"
+        env:
+          HAS_OIDC_IDS: ${{ secrets.OPENAI_IDENTITY_PROVIDER_ID != '' && secrets.OPENAI_SERVICE_ACCOUNT_ID != '' }}
+        run: |
+          if [[ "$HAS_OIDC_IDS" != true ]]; then
+            echo '::error::Set OPENAI_IDENTITY_PROVIDER_ID and OPENAI_SERVICE_ACCOUNT_ID in the automations environment.'
+            exit 1
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -80,10 +89,13 @@ jobs:
           } > "$RUNNER_TEMP/editorialize-changelog-prompt.md"
 
       - name: "Rewrite changelog"
-        uses: openai/codex-action@c05cfd74ad95c626cdf05c6685e62becc3bf7813
+        uses: openai/codex-action@7c536bb5d85a1862fb9196883f1e73ac7f857114 # v1.15
         with:
-          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
-          codex-version: "0.147.0"
+          github-oidc: "true"
+          oidc-audience: https://api.openai.com/v1
+          identity-provider-id: ${{ secrets.OPENAI_IDENTITY_PROVIDER_ID }}
+          service-account-id: ${{ secrets.OPENAI_SERVICE_ACCOUNT_ID }}
+          codex-version: "0.172.0"
           model: gpt-5.6-sol
           effort: high
           permission-profile: ":read-only"
